@@ -5,12 +5,10 @@ const userSchema = new mongoose.Schema(
         fullName: {
             firstName: {
                 type: String,
-                required: true,
                 trim: true,
             },
             lastName: {
                 type: String,
-                required: true,
                 trim: true,
             },
         },
@@ -23,21 +21,24 @@ const userSchema = new mongoose.Schema(
             match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please enter a valid email address"],
             unique: [true, "Email already exists"],
         },
+           googleid:{
+            type: String,
+            unique: true
+        },
         password: {
             type: String,
-            required: true,
+            required:function () {
+                return !this.googleid
+            },
             minlength: [6, "Password must be at least 6 characters long"],
             select: false, // Exclude password from query results by default
         },
         profileImage: {
             type: String,
-            default: "https://res.cloudinary.com/dxjv0gq4f/image/upload/v1690911681/default-profile-image_owzq3k.png",
+            default: "https://wallpapers.com/png/default-user-profile-icon-pir94gxp2ec0r4cd.html",
         },
         
-        googleid:{
-            type: String,
-            unique: true
-        },
+     
         
     },
     { timestamps: true }

@@ -1,36 +1,63 @@
-import {redisClient} from "../Db/redis.js";
-import rateLimit from "express-rate-limit";
+import redisClient from "../Db/redis.js";
+import { rateLimit } from "express-rate-limit";
 import RedisStore from "rate-limit-redis";
 
+const createLimiter = ({ windowMs, limit }) => {
+    return rateLimit({
+        windowMs,
+        limit,
+        standardHeaders: "draft-8",
+        legacyHeaders: false,
 
-const limiter = rateLimit({
+        store: new RedisStore({
+            sendCommand: (...args) => redisClient.sendCommand(args),
+        }),
 
-    windowMs: 15 * 60 * 1000, 
-    limit: 100,
-    standardHeaders: true, 
-    legacyHeaders: false, 
-    store: new RedisStore({
-        sendCommand: (...args) => redisClient.sendCommand(args),
-    }),
+        message: {
+            success: false,
+            message: "Too many requests. Please try again later."
+        }
+    });
+};
 
-  message:{
-    success:false,
-    message:"Too many requests from this IP, please try again after 15 minutes"
-  }
-})
+const createDeferredLimiter = () => {
+    let limiter;
 
-const LoginLimiter = limiter("/login", {
-    windowMs: 5 * 60 * 1000, 
-    limit:10, 
-});
-const RegisterLimiter = limiter("/register", {
-    windowMs: 10 * 60 * 1000, 
-    limit: 10, 
-});
-const logoutLimiter = limiter("/logout", {
-    windowMs: 10 * 60 * 1000,
-    limit: 10, 
-});
+    return {
+        handler: (req, res, next) => {
+            if (!limiter) {
+                return next(new Error("Rate limiters have not been initialized"));
+            }
 
-export { LoginLimiter, RegisterLimiter, logoutLimiter    };
-export default limiter;
+            return limiter(req, res, next);
+        },
+        initialize: (options) => {
+            limiter = createLimiter(options);
+        }
+    };
+};
+
+const loginLimiter = createDeferredLimiter();
+const registerLimiter = createDeferredLimiter();
+const logoutLimiterInstance = createDeferredLimiter();
+
+export const initializeRateLimiters = () => {
+    loginLimiter.initialize({
+        windowMs: 5 * 60 * 1000,
+        limit: 10
+    });
+
+    registerLimiter.initialize({
+        windowMs: 10 * 60 * 1000,
+        limit: 10
+    });
+
+    logoutLimiterInstance.initialize({
+        windowMs: 10 * 60 * 1000,
+        limit: 10
+    });
+};
+
+export const LoginLimiter = loginLimiter.handler;
+export const RegisterLimiter = registerLimiter.handler;
+export const logoutLimiter = logoutLimiterInstance.handler;

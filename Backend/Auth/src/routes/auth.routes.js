@@ -1,10 +1,16 @@
 import express from "express";
-import { LoginLimiter, RegisterLimiter, logoutLimiter } from "../middlewares/auth.ratelimiter.js";  
+import {
+    LoginLimiter,
+    RegisterLimiter,
+    logoutLimiter
+} from "../middlewares/auth.ratelimiter.js";
+
 import {
     loginUser,
     logoutUser,
     registerUser,
-    GetMe
+    GetMe,
+    UpdateUserDetails
 } from "../controllers/auth.controller.js";
 import {
     validateLogin,
@@ -12,10 +18,13 @@ import {
     validateRequest,
 } from "../middlewares/validation.middleware.js";
 import { authenticateToken } from "../middlewares/auth.middleware.js";
+
+
 const router = express.Router();
 
-router.post("/register", RegisterLimiter, validateRegister, validateRequest, registerUser);
-router.post("/login", LoginLimiter, validateLogin, validateRequest, loginUser);
-router.post("/logout", logoutLimiter, authenticateToken, logoutUser);
+router.post("/register",validateRegister, validateRequest, registerUser);
+router.post("/login", validateLogin, validateRequest, loginUser);
+router.post("/logout", authenticateToken, logoutUser);
 router.get("/me", authenticateToken, GetMe);
+router.patch('/update-profile',authenticateToken,UpdateUserDetails)
 export default router;

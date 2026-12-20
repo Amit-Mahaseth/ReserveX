@@ -1,17 +1,19 @@
-import {createClient} from 'redis'
+import { createClient } from "redis";
+import config from "../config/config.js";
+const redisClient = createClient({
+    url: config.REDIS_URL
+});
 
-const redisClient=createClient({
-    url:process.env.REDIS_URL||'redis://localhost:6379'
-})
+redisClient.on("error", (err) => {
+    console.error("Redis Error:", err);
+});
 
-redisClient.on('error',(err)=>{
-    console.log('Redis Client Error',err)
-})
+export const connectRedis = async () => {
+    if (!redisClient.isOpen) {
+        await redisClient.connect();
+    }
 
-async function connectRedis(){
-    await redisClient.connect()
-    console.log('Redis connected')
-}
+    console.log("Connected to Redis");
+};
 
-
-export {redisClient,connectRedis}
+export default redisClient;

@@ -19,8 +19,16 @@ const newUser = new UserModel({
     password,
 });
 await newUser.save();
-    const token = jwt.sign({ id: newUser._id }, config.JWT_SECRET, { expiresIn: "3d" });
-    
+   const token = jwt.sign({
+        id: isUserExist._id,
+        email: isUserExist.email,
+        fullName: {
+          firstName: isUserExist.fullName.firstName,
+          lastName: isUserExist.fullName.lastName
+        }
+      }, config.JWT_SECRET, {
+        expiresIn: '1d'
+      })
     res.cookie("token", token, {
         httpOnly: true,
         
@@ -55,7 +63,16 @@ async function loginUser(req, res) {
         if (!isPasswordValid) {
             return res.status(401).json({ message: "Invalid email or password", success: false });
         }
-        const token = jwt.sign({ id: user._id }, config.JWT_SECRET, { expiresIn: "3d" });
+   const token = jwt.sign({
+        id: isUserExist._id,
+        email: isUserExist.email,
+        fullName: {
+          firstName: isUserExist.fullName.firstName,
+          lastName: isUserExist.fullName.lastName
+        }
+      }, config.JWT_SECRET, {
+        expiresIn: '1d'
+      })
         res.cookie("token", token, {
            httpOnly: true,
            
@@ -99,4 +116,125 @@ return res.status(200).json({ user, success: true });
 }
 }
 
-export { registerUser, loginUser, logoutUser, GetMe };
+async function GoogleAuthCallback(req, res) {
+    try{
+
+const user = req.user;
+
+if(!user){
+    return res.status(401).json({ message: "Authentication failed", success: false });
+}
+if(!user.emails?.[0]?.value){
+    return res.status(401).json({ message: "Google Account Did not Provide an Email Address", success: false });
+
+}
+if(!user.id){
+    return res.status(401).json({ message: "Google Account Did not Provide an ID", success: false });
+}
+
+const isUserExist=await UserModel.findOne({
+        $or: [
+        { email: user.emails[0].value },
+        { googleid: user.id }
+      ]
+})
+    if (isUserExist) {
+      const token = jwt.sign({
+        id: isUserExist._id,
+        email: isUserExist.email,
+        fullName: {
+          firstName: isUserExist.fullName.firstName,
+          lastName: isUserExist.fullName.lastName
+        }
+      }, config.JWT_SECRET, {
+        expiresIn: '1d'
+      })
+
+      res.cookie("token", token, {
+         httpOnly: true,
+      })
+      return res.rediret(config.FRONTEND_URL)
+    }   
+
+    const newUser=await UserModel.create({
+        googleid:user.id,
+        email:user.emails[0].value,
+        fullName:{
+         firstName: user.name.givenName,
+        lastName: user.name.familyName
+        },
+              profileImage: user.photos?.[0]?.value
+    })
+    const token = jwt.sign({
+      id: newUser._id,
+      email: newUser.email,
+      fullName: {
+        firstName: newUser.fullName.firstName,
+        lastName: newUser.fullName.lastName
+      }
+    }, config.JWT_SECRET, {
+      expiresIn: '1d'
+    })
+
+    res.cookie("token",token,{
+             httpOnly: true,
+        })
+        return res.rediret(config.FRONTEND_URL)
+    }catch(err){
+        console.error(err);
+        return res.status(500).json({ message: "Internal server error" });
+    }
+}
+async function  UpdateUserDetails(params) {
+    try{
+
+const { fullName:{firstName, lastName},password, profileImage } = req.body;
+
+if(!fullName || !firstName || !lastName || !profileImage){
+    return res.status(400).json({ message: "Missing required fields", success: false });
+}
+if(!password){
+    return res.status(400).json({ message: "Password is required", success: false });
+}
+const updateData={}
+
+if(fullName?.firstName){
+    updateData[fullName.firstName]=fullName.firstName.trim()
+}
+if(fullName?.lastName){
+    updateData[fullName.lastName]=fullName.lastName.trim()
+}
+   if (profileImage) {
+      updateData.profileImage = profileImage
+    }
+
+    const UpdateUser=await UserModel.findOneAndUpdate(req.user.id,updateData,{
+        new:true,
+        runValidators:true
+    })
+if(!UpdateUser){
+    return res.status(404).json({
+        message:"User Not Found"
+    })
+}
+      const token = jwt.sign({
+        id: isUserExist._id,
+        email: isUserExist.email,
+        fullName: {
+          firstName: isUserExist.fullName.firstName,
+          lastName: isUserExist.fullName.lastName
+        }
+      }, config.JWT_SECRET, {
+        expiresIn: '1d'
+      })
+      res.cookie("token",token,{
+        httpOnly:true
+      })
+    }
+    catch(err){
+        console.error(err);
+        return res.status(500).json({ message: "Internal server error" });
+    }
+}
+ 
+export { registerUser, loginUser, logoutUser, GetMe, GoogleAuthCallback,UpdateUserDetails };
