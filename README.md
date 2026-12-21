@@ -10,6 +10,7 @@ ReserveX/
 │   ├── Account/        # Account creation and account management
 │   ├── Auth/           # Registration, login, logout, and authentication
 │   ├── Ledger/         # Ledger models, database access, and middleware
+│   ├── Notification/   # Email delivery
 │   └── Transaction/    # Reservation or transaction operations
 └── .gitignore
 ```
@@ -32,10 +33,13 @@ ReserveX/
 | Account | 3001 | `/api/account` |
 | Transaction | 3000 | `/api/transaction` |
 | Ledger | Not configured | No HTTP server configured yet |
+| Notification | Configurable | No API routes configured yet |
 
 The Auth and Transaction services use port `3000` by default, so run them on separate ports with the `PORT` environment variable if both are started together.
 
 See [Backend/README.md](Backend/README.md) for setup instructions and API details.
+
+Backend services have per-service Jest tests that do not require a MongoDB instance or `mongodb-memory-server`. The Notification tests also mock Nodemailer and require no live email credentials.
 
 ## Prerequisites
 

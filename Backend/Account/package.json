@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "npx nodemon server.js"
+    "dev": "npx nodemon server.js",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand"
   },
   "keywords": [],
   "author": "",
@@ -21,5 +22,8 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.4",
     "redis": "^6.4.0"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2"
   }
 }

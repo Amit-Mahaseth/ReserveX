@@ -20,11 +20,11 @@ const newUser = new UserModel({
 });
 await newUser.save();
    const token = jwt.sign({
-        id: isUserExist._id,
-        email: isUserExist.email,
+        id: newUser._id,
+        email: newUser.email,
         fullName: {
-          firstName: isUserExist.fullName.firstName,
-          lastName: isUserExist.fullName.lastName
+          firstName: newUser.fullName.firstName,
+          lastName: newUser.fullName.lastName
         }
       }, config.JWT_SECRET, {
         expiresIn: '1d'
@@ -64,11 +64,11 @@ async function loginUser(req, res) {
             return res.status(401).json({ message: "Invalid email or password", success: false });
         }
    const token = jwt.sign({
-        id: isUserExist._id,
-        email: isUserExist.email,
+        id: user._id,
+        email: user.email,
         fullName: {
-          firstName: isUserExist.fullName.firstName,
-          lastName: isUserExist.fullName.lastName
+          firstName: user.fullName.firstName,
+          lastName: user.fullName.lastName
         }
       }, config.JWT_SECRET, {
         expiresIn: '1d'
@@ -153,7 +153,7 @@ const isUserExist=await UserModel.findOne({
       res.cookie("token", token, {
          httpOnly: true,
       })
-      return res.rediret(config.FRONTEND_URL)
+      return res.redirect(config.FRONTEND_URL)
     }   
 
     const newUser=await UserModel.create({
@@ -179,7 +179,7 @@ const isUserExist=await UserModel.findOne({
     res.cookie("token",token,{
              httpOnly: true,
         })
-        return res.rediret(config.FRONTEND_URL)
+        return res.redirect(config.FRONTEND_URL)
     }catch(err){
         console.error(err);
         return res.status(500).json({ message: "Internal server error" });
@@ -232,6 +232,19 @@ if(!UpdateUser){
       })
     }
     catch(err){
+        console.error(err);
+        return res.status(500).json({ message: "Internal server error" });
+    }
+}
+
+async function GenerateOtp(req,res){
+    try{
+const { email } = req.body;
+if(!email){
+    return res.status(400).json({ message: "Email is required", success: false });
+}
+
+    }catch(err){
         console.error(err);
         return res.status(500).json({ message: "Internal server error" });
     }

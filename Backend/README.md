@@ -91,6 +91,39 @@ npm install
 npm start
 ```
 
+### Notification
+
+Provides email delivery through Nodemailer and Google OAuth2.
+
+- Directory: `Notification/`
+- Entry point: `server.js`
+- Email settings: `EMAIL_USER`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REFRESH_TOKEN`
+- This service does not connect to MongoDB or Redis
+
+Install dependencies and run the Jest tests:
+
+```bash
+cd Notification
+npm install
+npm test
+```
+
+The tests mock Nodemailer, so they do not send real email and require no SMTP credentials, MongoDB, or MongoDB memory server.
+
+## Running Tests
+
+Each backend service has its own Jest test script. Run the tests from the `Backend/` directory:
+
+```bash
+npm test --prefix Auth
+npm test --prefix Account
+npm test --prefix Ledger
+npm test --prefix Transaction
+npm test --prefix Notification
+```
+
+Tests are organized by functionality within each service's `test/` directory. They cover request validation, controller behavior, middleware, model validation, database connection handling, and ledger immutability. Dependencies on MongoDB, Redis, JWT signing, and email delivery are mocked where applicable, so these unit tests do not require live database or email services or `mongodb-memory-server`.
+
 ## Environment Variables
 
 Configure each service through a local `.env` file. Do not commit `.env` files.
@@ -111,6 +144,7 @@ Use service-specific values as needed:
 - Account: `PORT`, `MONGO_URI`, `JWT_SECRET`, and `NODE_ENV`
 - Transaction: `PORT`, `MONGO_URI`, `JWT_SECRET`, and `NODE_ENV`
 - Ledger: configure MongoDB and Redis connection values as required by its modules
+- Notification: `PORT`, `EMAIL_USER`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REFRESH_TOKEN`
 
 ## Shared Runtime Requirements
 

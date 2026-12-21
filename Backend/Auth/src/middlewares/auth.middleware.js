@@ -1,5 +1,6 @@
 import UserModel from "../models/auth.model.js";
 import config from "../config/config.js";
+import jwt from "jsonwebtoken";
 
 
 const authMiddleware = async (req, res, next) => {
