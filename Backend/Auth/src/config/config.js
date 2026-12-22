@@ -10,6 +10,7 @@ const _config = {
     GOOGLE_CLIENT_SECRET:process.env.GOOGLE_CLIENT_SECRET,
     FRONTEND_URL:process.env.FRONTEND_URL,
     REDIS_URL:process.env.REDIS_URL,
+    RABBITMQ_URI: process.env.RABBITMQ_URI,
     NODE_ENV: process.env.NODE_ENV || "development",
 
 };

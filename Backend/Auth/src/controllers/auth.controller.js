@@ -1,6 +1,13 @@
 import UserModel from "../models/auth.model.js";
 import jwt from "jsonwebtoken";
 import config from "../config/config.js";
+import { publishToQueue } from "../broker/rabbitmq.js"
+
+function publishAuthEmail(queueName, payload) {
+    publishToQueue(queueName, payload).catch((error) => {
+        console.error(`Failed to publish ${queueName} notification:`, error.message)
+    })
+}
 
 
 async function registerUser(req, res) {
@@ -28,6 +35,13 @@ await newUser.save();
         }
       }, config.JWT_SECRET, {
         expiresIn: '1d'
+      })
+      publishAuthEmail('user_registered', {
+        email: newUser.email,
+        fullName: {
+          firstName: newUser.fullName.firstName,
+          lastName: newUser.fullName.lastName
+        }
       })
     res.cookie("token", token, {
         httpOnly: true,
@@ -76,6 +90,13 @@ async function loginUser(req, res) {
         res.cookie("token", token, {
            httpOnly: true,
            
+        })
+        publishAuthEmail('user_logged_in', {
+          email: user.email,
+          fullName: {
+            firstName: user.fullName.firstName,
+            lastName: user.fullName.lastName
+          }
         })
         return res.status(200).json({ message: "User logged in successfully",
         user: {
@@ -152,6 +173,13 @@ const isUserExist=await UserModel.findOne({
 
       res.cookie("token", token, {
          httpOnly: true,
+      })
+      await publishToQueue('user_logged_in', {
+        email: isUserExist.email,
+        fullName: {
+            firstName: isUserExist.fullName.firstName,
+            lastName: isUserExist.fullName.lastName
+        }
       })
       return res.redirect(config.FRONTEND_URL)
     }   

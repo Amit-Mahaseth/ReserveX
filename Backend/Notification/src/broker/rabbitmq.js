@@ -24,6 +24,7 @@ export default async function ConnectToRabbitMQ() {
       console.log('RabbitMQ Channel Closed')
       channel = null
     })
+    console.log('Connected to RabbitMQ')
     }catch(error){
          console.error('RabbitMQ Connection Failed:', error.message)
     connection = null
@@ -32,3 +33,37 @@ export default async function ConnectToRabbitMQ() {
     }
 }
 
+export async function publishToQueue(queueName, message) {
+  if(!channel) {
+    throw new Error('RabbitMQ channel is not established')
+  }
+  try {
+    await channel.assertQueue(queueName, { durable: true });
+    await channel.sendToQueue(queueName, Buffer.from(JSON.stringify(message)));
+      console.log(`Message published to queue ${queueName}:`, message);
+  }catch (error) {
+    console.error('Failed to publish message to queue:', error.message)
+    throw error
+  }
+}
+
+export async function SubscribeToQueue(queueName, callback) {
+  if(!channel) {
+    throw new Error('RabbitMQ channel is not established')
+  }
+  try {
+    await channel.assertQueue(queueName, { durable: true });
+    await channel.consume(queueName, async (msg) => {
+      if(!msg) return;
+      if (msg !== null) {
+        const messageContent = JSON.parse(msg.content.toString());
+        await callback(messageContent);
+        channel.ack(msg);
+      }
+    });
+  }catch (error) {
+    console.error('Failed to assert queue:', error.message)
+    channel.nack(msg, false, true); // Requeue the message
+    throw error
+  }
+}
