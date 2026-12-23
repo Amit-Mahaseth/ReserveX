@@ -301,5 +301,47 @@ message:"Otp Sent to email"
         return res.status(500).json({ message: "Internal server error" });
     }
 }
- 
-export { registerUser, loginUser, logoutUser, GetMe, GoogleAuthCallback,UpdateUserDetails,ForgetPassword };
+ async function VerifyOtp(req,res){
+    try{
+const { email, otp } = req.body;
+const user = await UserModel.findOne({ email });
+if(!user) {
+    return res.status(404).json({ message: "User not found", success: false });
+}   
+const isOtpValid = await bcrypt.compare(otp, user.resetPasswordOTP);
+if(!isOtpValid || user.resetPasswordOTPExpiry < new Date()) {
+    return res.status(400).json({ message: "Invalid or expired OTP", success: false });
+}
+if(!user.resetPasswordOTP || !user.resetPasswordOTPExpiry) {
+    return res.status(400).json({ message: "OTP not generated", success: false });
+}
+if(user.resetPasswordOTPExpiry < new Date()) {
+    return res.status(400).json({ message: "OTP has expired", success: false });
+}
+return res.status(200).json({ message: "OTP verified successfully", success: true });
+    }
+    catch(err){
+        console.error(err);
+        return res.status(500).json({ message: "Internal server error" });
+    }
+}
+
+export async function ResetPassword(req,res){
+    try{
+const { email, newPassword } = req.body;
+const user = await UserModel.findOne({ email });
+if(!user) {
+    return res.status(404).json({ message: "User not found", success: false });
+}
+if(!user.resetPasswordOTP || !user.resetPasswordOTPExpiry) {    
+    return res.status(400).json({ message: "OTP not generated", success: false });
+}
+const newHashedPassword = await bcrypt.hash(newPassword, 10);
+await UserModel.findByIdAndUpdate(user._id, { password: newHashedPassword, resetPasswordOTP: null, resetPasswordOTPExpiry: null });
+return res.status(200).json({ message: "Password reset successfully", success: true });
+    }catch(err){
+        console.error(err);
+        return res.status(500).json({ message: "Internal server error" });
+    }
+}
+export { registerUser, loginUser, logoutUser, GetMe, GoogleAuthCallback,UpdateUserDetails,ForgetPassword,ResetPassword,VerifyOtp };

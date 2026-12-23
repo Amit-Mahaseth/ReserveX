@@ -11,7 +11,9 @@ import {
     registerUser,
     GetMe,
     UpdateUserDetails,
-    ForgetPassword
+    ForgetPassword,
+    ResetPassword,
+    VerifyOtp
 } from "../controllers/auth.controller.js";
 import {
     validateLogin,
@@ -29,4 +31,7 @@ router.post("/logout", authenticateToken, logoutUser);
 router.get("/me", authenticateToken, GetMe);
 router.patch('/update-profile',authenticateToken,UpdateUserDetails)
 router.post('/forgot-password',authenticateToken,ForgetPassword)
+router.post('/reset-password',authenticateToken,ResetPassword)
+router.post('/verify-otp',authenticateToken,VerifyOtp)
+
 export default router;
