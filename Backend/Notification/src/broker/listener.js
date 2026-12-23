@@ -137,6 +137,60 @@ async function StartListener() {
       template,
     )
   })
+await SubscribeToQueue('user_forget_password', async ({ email, fullName, Fullname, otp }) => {
+    const name = getUserName(fullName, Fullname) || 'there'
+    const safeName = escapeHtml(name)
+    const safeEmail = escapeHtml(email)
+    const safeOtp = escapeHtml(otp)
+
+    const template = emailLayout(`
+      <h1 style="margin:0 0 16px;color:#16312b;font-size:24px">
+        Password Reset Request
+      </h1>
+
+      <p style="line-height:1.6;color:#526863">
+        Hi ${safeName}, we received a request to reset your ReserveX account password.
+      </p>
+
+      <p style="line-height:1.6;color:#526863">
+        Use the verification code below to reset your password:
+      </p>
+
+      <div style="margin:24px 0;padding:20px;background:#edf7f4;border-radius:10px;text-align:center">
+        <p style="margin:0 0 8px;color:#526863;font-size:14px">
+          Your verification code
+        </p>
+        <h1 style="margin:0;color:#16312b;font-size:32px;letter-spacing:8px">
+          ${safeOtp}
+        </h1>
+      </div>
+
+      <p style="line-height:1.6;color:#526863">
+        <strong>Account:</strong> ${safeEmail}
+      </p>
+
+      <p style="line-height:1.6;color:#526863">
+        This OTP is valid for 5 minutes. Please do not share this code with anyone.
+      </p>
+
+      <p style="line-height:1.6;color:#526863">
+        If you didn't request a password reset, you can safely ignore this email.
+        Your account will remain secure.
+      </p>
+
+      <p style="margin-top:28px;color:#526863">
+        Stay safe,<br>
+        <strong style="color:#16312b">The ReserveX Team</strong>
+      </p>
+    `)
+
+    await sendEmail(
+      email,
+      'Reset Your ReserveX Password',
+      `Hi ${name}, your password reset OTP is ${otp}. It is valid for 5 minutes. Do not share this code with anyone.`,
+      template,
+    )
+})
 }
 
 export default StartListener

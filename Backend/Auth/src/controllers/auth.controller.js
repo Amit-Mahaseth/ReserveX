@@ -2,7 +2,8 @@ import UserModel from "../models/auth.model.js";
 import jwt from "jsonwebtoken";
 import config from "../config/config.js";
 import { publishToQueue } from "../broker/rabbitmq.js"
-
+import bcrypt from "bcryptjs";
+import crypto from "crypto";
 function publishAuthEmail(queueName, payload) {
     publishToQueue(queueName, payload).catch((error) => {
         console.error(`Failed to publish ${queueName} notification:`, error.message)
@@ -265,17 +266,40 @@ if(!UpdateUser){
     }
 }
 
-async function GenerateOtp(req,res){
+async function ForgetPassword(req,res){
     try{
 const { email } = req.body;
+
 if(!email){
     return res.status(400).json({ message: "Email is required", success: false });
 }
 
+let user = await UserModel.findOne({ email });
+if(!user) {
+    return res.status(404).json({ message: "User not found", success: false });
+}
+const otp = crypto.randomInt(100000, 999999).toString();
+const OtpHash=await bcrypt.hash(otp,10)
+const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // OTP valid for 10 minutes
+
+await UserModel.findByIdAndUpdate(user._id, { resetPasswordOTP: OtpHash, resetPasswordOTPExpiry: otpExpiry });
+
+await publishToQueue('user_forget_password', {
+    email: user.email,
+    fullName: {
+        firstName: user.fullName.firstName,
+        lastName: user.fullName.lastName
+    },
+    otp: otp
+});
+
+return res.status(200).json({
+message:"Otp Sent to email"
+})
     }catch(err){
         console.error(err);
         return res.status(500).json({ message: "Internal server error" });
     }
 }
  
-export { registerUser, loginUser, logoutUser, GetMe, GoogleAuthCallback,UpdateUserDetails };
+export { registerUser, loginUser, logoutUser, GetMe, GoogleAuthCallback,UpdateUserDetails,ForgetPassword };

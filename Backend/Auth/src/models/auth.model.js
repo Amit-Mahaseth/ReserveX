@@ -37,8 +37,12 @@ const userSchema = new mongoose.Schema(
             type: String,
             default: "https://wallpapers.com/png/default-user-profile-icon-pir94gxp2ec0r4cd.html",
         },
-        
-     
+        resetPasswordOTP:{
+            type: String,
+        },
+        resetPasswordOTPExpiry:{
+            type: Date,
+        },
         
     },
     { timestamps: true }
